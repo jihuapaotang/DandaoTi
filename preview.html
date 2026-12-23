@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' file:; font-src 'self' file: data:; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>蛋岛体 · 试字</title>
+<link rel="stylesheet" href="fonts/web/dandao-ti.css">
+<style>
+*{box-sizing:border-box}
+body{--bg:#0e0e10;--fg:#f6f5f1;--dim:#b0b0b4;--rule:#343436;margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+body.paper{--bg:#f6f5f1;--fg:#141414;--dim:#56565a;--rule:#cccac7;color-scheme:light}
+main{width:min(90%,1360px);height:100vh;height:100svh;min-height:550px;margin:auto;display:flex;flex-direction:column;padding:clamp(18px,3.2vh,48px) 0 26px}
+header,footer,.choices,.samples,.controls,.pair{display:flex;align-items:center;flex-wrap:wrap}
+header,footer,.controls{justify-content:space-between;gap:18px}
+header{padding-bottom:18px;border-bottom:1px solid var(--rule)}
+header strong{font-size:19px;font-weight:550;letter-spacing:.12em}
+header span,footer,.note{font-size:13px;color:var(--dim)}
+button,a,input{font:inherit;color:inherit;accent-color:var(--fg);cursor:pointer}
+button{border:none;background:none;padding:8px 0;min-height:42px}
+button:hover,a:hover{color:var(--fg);text-decoration:underline;text-underline-offset:5px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.pair{gap:16px}.controls,.samples{padding:16px 0}
+.choices{gap:22px}.choices button,.samples button{color:var(--dim)}
+.choices button[aria-pressed=true],.samples button[aria-pressed=true]{color:var(--fg);box-shadow:inset 0 -1px}
+.samples{justify-content:center;gap:8px 24px}
+.stage{display:flex;flex-direction:column;justify-content:center;flex:1 0 0;min-height:165px;padding:12px 0 6px}
+#word{display:block;margin:0 auto;background:none;text-align:center;padding:.12em .05em;color:var(--fg);font-family:"Dandao Ti",sans-serif;font-weight:400;font-size:clamp(64px,20vw,292px);font-kerning:normal;font-synthesis:none;line-height:1.35;width:100%;border:0;border-radius:0;cursor:text;min-width:0}
+#word:focus{outline:none;box-shadow:inset 0 -1px var(--rule)}
+#word::placeholder{color:var(--dim)}
+.note{text-align:center;margin:20px 0 0}
+.controls{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.controls label{display:inline-flex;align-items:center;gap:8px}
+input[type=range]{width:clamp(90px,18vw,260px)}
+input[type=checkbox]{width:17px;height:17px;margin:0}
+footer{padding-top:24px}footer a{text-underline-offset:4px}
+@media(max-width:600px){main{width:89%;min-height:610px}header span,.samples button:nth-child(4){display:none}.controls{gap:12px}.choices{gap:16px}.controls label:last-child{width:100%}input[type=range]{flex:1}.samples{gap:4px 12px;justify-content:space-between}footer{font-size:12px;gap:12px}}
+@media(max-height:680px){header{padding-bottom:9px}.controls,.samples{padding:8px 0}footer{padding-top:14px}.note{margin-top:12px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="pair"><strong>蛋岛体</strong><span>Dandao Ti &nbsp; 2.004</span></div>
+    <button id="invert" type="button" aria-pressed="false">切换浅底</button>
+  </header>
+  <section class="stage" aria-label="字样预览">
+    <input id="word" type="text" value="蛋岛体" maxlength="80" aria-label="输入想试的文字" placeholder="在这里试字" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <p class="note" id="hint" role="status">点字就能改，输入内容只留在本页</p>
+  </section>
+  <nav class="samples" aria-label="切换字样">
+    <button aria-pressed="true">蛋岛体</button>
+    <button aria-pressed="false">萤火虫</button>
+    <button aria-pressed="false">山海之间</button>
+    <button aria-pressed="false">云开日出</button>
+    <button aria-pressed="false">高山与蒿草</button>
+  </nav>
+  <div class="controls">
+    <div class="choices" aria-label="字重">
+      <button aria-pressed="true" data-weight="400">常规 400</button>
+      <button aria-pressed="false" data-weight="700">粗体 700</button>
+    </div>
+    <label><input type="checkbox" id="alt">高字旁变体</label>
+    <label>字距 <input id="tracking" type="range" min="0" max="20" value="0" aria-label="字距"><output for="tracking" id="value">0%</output></label>
+  </div>
+  <footer>
+    <span>8,000 汉字 &nbsp; / &nbsp; OpenType ss01</span>
+    <div class="pair"><a href="fonts/ttf/DandaoTi-Regular.ttf" download>下载常规</a><a href="fonts/ttf/DandaoTi-Bold.ttf" download>下载粗体</a></div>
+  </footer>
+</main>
+<script>
+const find = id => document.getElementById(id);
+const word = find('word'), tracking = find('tracking'), alt = find('alt');
+const samples = [...document.querySelectorAll('.samples button')];
+const weights = [...document.querySelectorAll('[data-weight]')];
+const ctx = document.createElement('canvas').getContext('2d');
+const hint = find('hint');
+let weight = 400, loaded = false;
+function fit(){
+  const str = word.value || word.placeholder;
+  ctx.font = weight + ' 100px "Dandao Ti", sans-serif';
+  const track = Number(tracking.value);
+  const width = ctx.measureText(str).width + track * Array.from(str).length;
+  const room = document.querySelector('.stage').clientHeight - 66;
+  const px = Math.min(350,room/1.62,word.getBoundingClientRect().width*94/Math.max(1,width));
+  word.style.fontSize = Math.max(16,Math.floor(px)) + 'px';
+  word.style.fontWeight = weight;
+  word.style.letterSpacing = track / 100 + 'em';
+  word.style.fontFeatureSettings = '"ss01" ' + Number(alt.checked);
+  find('value').value = track + '%';
+  weights.forEach(b => b.setAttribute('aria-pressed',Number(b.dataset.weight) === weight));
+  samples.forEach(b => b.setAttribute('aria-pressed',b.textContent === word.value));
+  if(loaded) hint.textContent = alt.checked && !/[嵩搞敲槁熇犒稿篙缟蒿镐高]/u.test(str) ? '选「高山与蒿草」可以看见变体' : '点字就能改，输入内容只留在本页';
+}
+samples.forEach(b => b.onclick = () => {word.value = b.textContent;fit()});
+weights.forEach(b => b.onclick = () => {weight = Number(b.dataset.weight);fit()});
+find('invert').onclick = function(){
+  const light = document.body.classList.toggle('paper');
+  this.setAttribute('aria-pressed',light);
+  this.textContent = light ? '切换深底' : '切换浅底';
+};
+word.oninput = tracking.oninput = alt.onchange = fit;
+window.addEventListener('resize',fit);
+if('ResizeObserver' in window) new ResizeObserver(fit).observe(document.querySelector('.stage'));
+fit();
+Promise.all([400,700].map(w => document.fonts.load(w+' 100px "Dandao Ti"','蛋岛体'))).then(r=>{
+  if(!r.every(list=>list.length)) throw Error();
+  loaded = true; fit();
+}).catch(()=>{hint.textContent='字体未载入，请完整解压后再打开本页。'});
+</script>
+</body>
+</html>

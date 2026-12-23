@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "Dandao Ti";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./DandaoTi-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Dandao Ti";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./DandaoTi-Bold.woff2") format("woff2");
+}
+
+.dandao { font-family: "Dandao Ti", sans-serif; font-kerning: normal; font-synthesis: none; }
+.dandao-alt { font-feature-settings: "ss01" 1; }
